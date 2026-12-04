@@ -81,15 +81,18 @@ async function stopServer(child) {
 }
 
 const db = new pg.Client({ connectionString: config.databaseUrl });
-const username = `it_${Date.now().toString(36)}${Math.floor(Math.random() * 90 + 10)}`.slice(0, 20);
+const suffix = `${Date.now().toString(36)}${Math.floor(Math.random() * 90 + 10)}`;
+const username = `it_${suffix}`.slice(0, 20);
+const otherUsername = `it2_${suffix}`.slice(0, 20);
 let token = null;
 let userId = null;
+let otherUserId = null;
 let server = null;
 
-async function api(path, { method = 'GET', body, auth = true } = {}) {
+async function apiAs(authToken, path, { method = 'GET', body, auth = true } = {}) {
   const headers = {};
   if (body !== undefined) headers['content-type'] = 'application/json';
-  if (auth && token) headers.authorization = `Bearer ${token}`;
+  if (auth && authToken) headers.authorization = `Bearer ${authToken}`;
 
   const response = await fetch(`${BASE}${path}`, {
     method,
@@ -105,6 +108,10 @@ async function api(path, { method = 'GET', body, auth = true } = {}) {
   }
 
   return { status: response.status, data };
+}
+
+async function api(path, options) {
+  return apiAs(token, path, options);
 }
 
 async function activeGameId() {
@@ -458,6 +465,88 @@ try {
   });
   check('invalid terminals are rejected before any cipher request', invalidObject.status === 400, String(invalidObject.status));
 
+  section('account ownership isolation');
+
+  const ownerStart = await api('/game/start', { method: 'POST', body: { mode: 'new' } });
+  check('owner starts a run for isolation checks', ownerStart.status === 200, String(ownerStart.status));
+  await api('/game/missions/1/start', { method: 'POST' });
+  const ownerGameId = await activeGameId();
+  const ownerRound = await seedRound({ missionNumber: 1, objectiveKey: 'backup_power', solution: 8 });
+
+  const otherRegistration = await api('/auth/register', {
+    method: 'POST',
+    auth: false,
+    body: {
+      username: otherUsername,
+      email: `${otherUsername}@example.com`,
+      password: 'password123',
+      confirmPassword: 'password123',
+    },
+  });
+  check(
+    'a second survivor can register',
+    otherRegistration.status === 201 && Boolean(otherRegistration.data.token),
+    String(otherRegistration.status),
+  );
+  const otherToken = otherRegistration.data.token;
+  otherUserId = otherRegistration.data.user.id;
+
+  const otherEmptyState = await apiAs(otherToken, '/game/state');
+  check('a new account cannot see another survivor run', otherEmptyState.data.game === null, JSON.stringify(otherEmptyState.data.game));
+
+  const stolenAnswer = await apiAs(otherToken, '/game/answer', {
+    method: 'POST',
+    body: { roundId: ownerRound, answer: 8 },
+  });
+  check('a survivor cannot answer another survivor cipher', stolenAnswer.status === 404, String(stolenAnswer.status));
+
+  const stolenWorld = await apiAs(otherToken, '/game/missions/1/world');
+  check('a survivor cannot load another survivor world', stolenWorld.status === 409, String(stolenWorld.status));
+
+  const stolenMove = await apiAs(otherToken, '/game/world/position', {
+    method: 'POST',
+    body: { missionNumber: 1, areaKey: 'dormitory', x: 300, y: 330, facing: 'down' },
+  });
+  check('a survivor cannot move another survivor player', stolenMove.status === 409, String(stolenMove.status));
+
+  const otherStart = await apiAs(otherToken, '/game/start', { method: 'POST', body: { mode: 'new' } });
+  check(
+    'the second survivor has an independent run',
+    otherStart.status === 200 &&
+      otherStart.data.game?.id !== ownerGameId &&
+      otherStart.data.game?.score === 0 &&
+      otherStart.data.game?.lives === 3,
+    JSON.stringify(otherStart.data.game),
+  );
+
+  const stillStolen = await apiAs(otherToken, '/game/answer', {
+    method: 'POST',
+    body: { roundId: ownerRound, answer: 8 },
+  });
+  check('an owned cipher stays unavailable after the second run starts', stillStolen.status === 404, String(stillStolen.status));
+
+  const ownerState = await api('/game/state');
+  check(
+    'the owner run is untouched by the other account',
+    ownerState.data.game?.id === ownerGameId && ownerState.data.game?.score === 0,
+    JSON.stringify(ownerState.data.game),
+  );
+
+  const ownerAnswer = await api('/game/answer', { method: 'POST', body: { roundId: ownerRound, answer: 8 } });
+  check(
+    'the owner can still answer their own cipher',
+    ownerAnswer.status === 200 && ownerAnswer.data.correct === true && ownerAnswer.data.points === 10,
+  );
+
+  const otherAfter = await apiAs(otherToken, '/game/state');
+  check('the second survivor score is unaffected', otherAfter.data.game?.score === 0, String(otherAfter.data.game?.score));
+
+  const otherProfile = await apiAs(otherToken, `/scores/players/${username}`);
+  check(
+    'a survivor can read a public file without private data',
+    otherProfile.status === 200 && otherProfile.data.user?.email === undefined,
+  );
+
   section('unauthorised access');
 
   const anonymousState = await fetch(`${BASE}/game/state`);
@@ -469,6 +558,7 @@ try {
   console.error(`\nUNEXPECTED FAILURE: ${error.stack || error.message}`);
 } finally {
   try {
+    if (otherUserId) await db.query('DELETE FROM users WHERE id = $1', [otherUserId]);
     if (userId) await db.query('DELETE FROM users WHERE id = $1', [userId]);
   } catch (error) {
     console.error(`Cleanup failed: ${error.message}`);
