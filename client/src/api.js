@@ -1,3 +1,5 @@
+//Interoperability: Talks from React to my Express server over HTTP and JSON.
+
 const TOKEN_KEY = 'banana.token';
 
 export class ApiError extends Error {

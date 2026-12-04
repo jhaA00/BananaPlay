@@ -1,6 +1,12 @@
+// Virtual identity
+
 import jwt from 'jsonwebtoken';
 import { config } from '../config.js';
 import { ApiError } from '../utils/http.js';
+
+/** signToken creates a signed pass containing the user’s id that lasts 7 days. 
+ * RequireAuth checks the pass on later requests and sets req.userId.
+ *  */
 
 export function signToken(user) {
   return jwt.sign({ sub: String(user.id) }, config.jwtSecret, { expiresIn: '7d' });

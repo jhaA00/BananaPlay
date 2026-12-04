@@ -1,3 +1,5 @@
+/**4. Virtual identity:  */
+
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { query } from '../db.js';
@@ -36,7 +38,9 @@ router.post(
     if (confirmPassword !== undefined && String(confirmPassword) !== password) {
       throw new ApiError(400, 'Passwords do not match.');
     }
-
+      /** it checks the passwords match, scrambles the password with bcrypt, and saves only the scrambled version. 
+       * The $1, $2, $3 placeholders also protect the database from injection attacks. 
+       * if the database leaked, nobody could read the real passwords.*/
     const passwordHash = await bcrypt.hash(password, 10);
 
     let user;
@@ -78,7 +82,9 @@ router.post(
         LIMIT 1`,
       [identifier],
     );
-
+/** it compares the typed password with the saved scrambled one, 
+ * then gives back a token. If the user doesn’t exist it still compares against a dummy hash, with the same message. 
+ * So that, attackers can’t tell whether a username exists, and the error message is identical either way.*/
     const user = rows[0];
     const passwordMatches = await bcrypt.compare(password, user?.password_hash ?? DUMMY_HASH);
 
@@ -101,3 +107,4 @@ router.get(
 );
 
 export default router;
+
