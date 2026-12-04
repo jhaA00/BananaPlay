@@ -1,9 +1,10 @@
 # Branch Documentation — The Last Signal
 
-This document describes every feature branch in the repository, the work each
-branch contains, and its merge status.
+Version control: It's a document describing every branch in the repo: its name, what it added, and whether it is merged into main.
 
 ## Branch overview
+
+A table with one row per branch. main is the stable trunk, then one row each for authentication, mission progression, survival UI, profiles and scores, puzzle polish, final polish and the exploration engine. Each row has a purpose and a merge status.
 
 | Branch | Purpose | Merge status |
 | ------ | ------- | ------------ |
@@ -14,7 +15,7 @@ branch contains, and its merge status.
 | `feature/profiles-and-scores` | Public survivor profiles, score summary endpoint, paginated leaderboard with global ranking, career statistics. | Merged into `main` |
 | `feature/cipher-network-polish` | Banana API warm cache (pre-fetches four puzzles), automatic retry on failure, expired game-over run cleanup. | Merged into `main` |
 | `feature/final-polish` | Removed legacy `Play.jsx` and `Scoreboard.jsx` pages, tightened CSS, updated the database schema, rewrote the README. | Merged into `main` |
-| `feature/exploration-engine` | 2D exploration engine — canvas renderer, WASD/arrow-key movement, collision detection, proximity-based interaction, per-area world state, objective tracker, inventory panel, story intro, area transitions, five fully designed mission worlds. | Merged into `main` |
+| `feature/exploration-engine` | 2D exploration engine — canvas renderer, WASD/arrow-key movement, collision detection, proximity-based interaction, per-area world state, objective tracker, inventory panel, story intro, area transitions, five fully designed mission worlds. | Merged into `main` (release commit) |
 
 ## Branch details
 
@@ -161,8 +162,17 @@ branch contains, and its merge status.
   interactions through the world API.
 - `index.css` — all `.ls-explore-*` styles for the canvas wrapper, D-pad,
   panels, prompts, area captions and story intro.
+- `scripts/test-game.mjs` — rewritten to play every mission through the real
+  world endpoints (movement, pickups, gates, terminals and exits) without live
+  Banana API calls; all 57 checks pass.
+- `README.md` — updated controls, world API table, exploration persistence and
+  branch workflow.
+- Server hardening: world payloads sync objectives and objects before use,
+  unknown/non-terminal objects are rejected before a round is created, mission
+  rows are marked complete at the exit, and victory payloads are sanitised.
 
 ## Git workflow
+
 
 1. Each branch was created from `main` (or from the previous merge point).
 2. Work was committed with descriptive messages on the feature branch.
@@ -170,3 +180,5 @@ branch contains, and its merge status.
    preserve the branch history.
 4. All branches and `main` were pushed to the GitHub remote.
 5. No branch history was rewritten after pushing.
+
+Git shows what changed, but not why. This file lets anyone, including a tutor or a future me, understand the project history without reading every commit.

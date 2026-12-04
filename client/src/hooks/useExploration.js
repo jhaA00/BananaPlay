@@ -1,3 +1,5 @@
+/**Event-driven architecture*/
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   blockedRects,

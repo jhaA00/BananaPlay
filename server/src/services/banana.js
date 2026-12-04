@@ -1,11 +1,12 @@
+/**
+ * Interoperability: 
+server calls Marc Conrad’s service over HTTPS and asks for JSON. It gives up after 8 seconds. 
+It then checks the reply really contains an image link (question) and a whole-number answer (solution).
+ */
+
 import { config } from '../config.js';
 import { ApiError } from '../utils/http.js';
 
-/**
- * A small warm cache of Banana API puzzles keeps a short outage from blocking
- * gameplay. Solutions stay on the server; a cached puzzle is stored on the
- * round row when a terminal is opened.
- */
 const CACHE_SIZE = 4;
 const cache = [];
 let filling = false;
@@ -55,10 +56,9 @@ async function refillCache() {
 }
 
 /**
- * Fetches a single banana puzzle. The solution is kept on the server and is
- * never included in a response to the browser until a round has been answered.
- * Cached puzzles are served instantly while the cache refills in the
- * background; when the cache is empty, the API is retried before giving up.
+ What it does: it uses a ready-made puzzle from the cache first (the cache holds 4). 
+ If the cache is empty it tries up to 3 times, and if everything fails it gives a friendly 503 message.
+Why: a slow external service should not crash your game.
  */
 export async function fetchPuzzle(attempts = 3) {
   if (cache.length > 0) {

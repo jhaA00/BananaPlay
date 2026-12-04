@@ -1,3 +1,7 @@
+/**Event-driven architecture: - Server events*/
+/**he server fetches a puzzle, the timer starts, the player answers or time runs out, 
+ * the server updates lives and score, and the screen updates. */
+
 import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.js';
 import {
@@ -128,6 +132,7 @@ router.post(
     res.json(await legacyInteract(req.userId, missionNumber, objectiveKey));
   }),
 );
+// player submitted a digit
 
 router.post(
   '/answer',
@@ -143,6 +148,7 @@ router.post(
   }),
 );
 
+// player asked for a hint
 router.post(
   '/hint',
   asyncHandler(async (req, res) => {
@@ -151,6 +157,7 @@ router.post(
   }),
 );
 
+// countdown reached zero
 router.post(
   '/timeout',
   asyncHandler(async (req, res) => {
