@@ -17,6 +17,8 @@ A table with one row per branch. main is the stable trunk, then one row each for
 | `feature/final-polish` | Removed legacy `Play.jsx` and `Scoreboard.jsx` pages, tightened CSS, updated the database schema, rewrote the README. | Merged into `main` |
 | `feature/exploration-engine` | 2D exploration engine — canvas renderer, WASD/arrow-key movement, collision detection, proximity-based interaction, per-area world state, objective tracker, inventory panel, story intro, area transitions, five fully designed mission worlds. | Merged into `main` (release commit) |
 | `test/multi-account-isolation` | Adds a second throwaway survivor to the integration suite and proves that runs, ciphers, world access and movement are isolated between accounts. | Merged into `main` (release commit) |
+| `feature/exploration-art` | Bespoke Canvas art for every area — themed floors, depth-sorted structures, 22 object drawings, survivor animation, particles, haze and flashlight lighting. | Merged into `main` |
+| `feature/cyan-night-palette` | Deep blue/cyan night recolour of the app shell, mission backdrops, exploration themes, renderer palette and browser theme colour. | Merged into `main` |
 
 ## Branch details
 
@@ -186,6 +188,36 @@ A table with one row per branch. main is the stable trunk, then one row each for
 - Confirms public profiles remain readable by other survivors without exposing
   private fields.
 - Cleanup now removes both test accounts.
+
+### `feature/exploration-art`
+
+**What was built:**
+
+- Rewrote `game/engine/renderer.js` from flat boxes into a hand-drawn scene
+  renderer: tiled concrete, asphalt and polished-stone floors, depth-sorted
+  walls and props, bespoke art for all 22 interactive object kinds, and a
+  detailed survivor with directional facing and a walk cycle.
+- Added ambient finishing: floor wear, puddles, reflections, particles, haze,
+  vignette, animated lamps, screens, turbines, radios, antennas and beacons.
+- Replaced the simple darkness overlay with a real light mask that punches the
+  flashlight cone and ambient radius out of the dark, then tints the revealed
+  scene and floating dust.
+- Kept the renderer presentation-only: geometry, collision, proximity and every
+  interaction still come from the server world payload.
+
+### `feature/cyan-night-palette`
+
+**What was built:**
+
+- Replaced the yellow/black survival palette with a deep blue / cyan night
+  theme: navy page gradients, cool panels and borders, cyan buttons and accents,
+  and reserved red for danger, damage and locked states.
+- Retuned all five exploration themes (`shelter`, `city`, `substation`, `comms`
+  and `tower`) inside one cold navy family while keeping each place distinct.
+- Recoloured the renderer's hardcoded materials: steel metals, blue-grey wood,
+  cool paper, cyan hazard stripes, ice-blue flashlight beam and blue dust.
+- Recoloured the SVG mission backdrops and set the browser `theme-color` to the
+  new navy background.
 
 ## Git workflow
 
