@@ -359,8 +359,9 @@ between areas, collects pickups, checks locked and item-gated interactions, seed
 ciphers per mission, verifies that missions only complete at the physical exit, and confirms the
 hinted victory score of **845**. It also covers every scoring rule, wrong answers, timeout
 idempotency, duplicate-answer rejection, all seven achievements, mission progression, abandoned and
-lost runs, history, career summaries, public profiles, leaderboard pagination, invalid input and
-unauthenticated access. The test deletes its user and runs before exiting.
+lost runs, history, career summaries, public profiles, leaderboard pagination, cross-account
+ownership isolation, invalid input and unauthenticated access. The test deletes its users and runs
+before exiting.
 
 For a live end-to-end check against the real Banana API, run a normal development server and play
 through the missions in the browser. The committed suite never calls the external service.

@@ -16,6 +16,7 @@ A table with one row per branch. main is the stable trunk, then one row each for
 | `feature/cipher-network-polish` | Banana API warm cache (pre-fetches four puzzles), automatic retry on failure, expired game-over run cleanup. | Merged into `main` |
 | `feature/final-polish` | Removed legacy `Play.jsx` and `Scoreboard.jsx` pages, tightened CSS, updated the database schema, rewrote the README. | Merged into `main` |
 | `feature/exploration-engine` | 2D exploration engine — canvas renderer, WASD/arrow-key movement, collision detection, proximity-based interaction, per-area world state, objective tracker, inventory panel, story intro, area transitions, five fully designed mission worlds. | Merged into `main` (release commit) |
+| `test/multi-account-isolation` | Adds a second throwaway survivor to the integration suite and proves that runs, ciphers, world access and movement are isolated between accounts. | Merged into `main` (release commit) |
 
 ## Branch details
 
@@ -164,12 +165,27 @@ A table with one row per branch. main is the stable trunk, then one row each for
   panels, prompts, area captions and story intro.
 - `scripts/test-game.mjs` — rewritten to play every mission through the real
   world endpoints (movement, pickups, gates, terminals and exits) without live
-  Banana API calls; all 57 checks pass.
+  Banana API calls; all 69 checks pass, including cross-account isolation.
 - `README.md` — updated controls, world API table, exploration persistence and
   branch workflow.
 - Server hardening: world payloads sync objectives and objects before use,
   unknown/non-terminal objects are rejected before a round is created, mission
   rows are marked complete at the exit, and victory payloads are sanitised.
+
+### `test/multi-account-isolation`
+
+**What was built:**
+
+- A second throwaway survivor registered inside the integration suite.
+- Checks that a new account sees no active run, cannot answer another
+  survivor's cipher, cannot load another survivor's world and cannot save a
+  position into another survivor's run.
+- Checks that the second survivor has an independent run, that the owner's
+  score and open round are untouched, and that the owner can still answer their
+  own cipher.
+- Confirms public profiles remain readable by other survivors without exposing
+  private fields.
+- Cleanup now removes both test accounts.
 
 ## Git workflow
 
